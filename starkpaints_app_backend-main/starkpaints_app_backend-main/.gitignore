@@ -160,3 +160,4 @@ prisma/migrations/
 .secrets.baseline
 .env.secrets
 vault-token
+*.json
