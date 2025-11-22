@@ -5,6 +5,7 @@ import {
 } from "@shared/services/otp.service.js";
 import { sendOtpSms } from "@shared/services/sms.service.js";
 import { config } from "@shared/utils/env.js";
+import logger from "@shared/utilities/logger.js";
 
 export const login = async (req, res, next) => {
     try {
@@ -20,9 +21,21 @@ export const login = async (req, res, next) => {
         if (!contact_01) {
             return res.status(400).json({ success: false, message: 'No mobile number registered for this user.' });
         }
+
+        // Test mode - only allowed in development environment
+        const testPhones = process.env.TEST_PHONES ? process.env.TEST_PHONES.split(',') : [];
+        const testOtp = process.env.TEST_OTP;
+        const isTestMode = process.env.NODE_ENV === 'development' && testPhones.length > 0;
+
         let otp;
-        if (contact_01 === '9319180958' || contact_01 === '+919319180958') {
-            otp = '123456';
+        if (isTestMode && testPhones.includes(contact_01.replace(/^\+/, ''))) {
+            if (!testOtp) {
+                return res.status(500).json({
+                    success: false,
+                    message: 'Test OTP not configured',
+                });
+            }
+            otp = testOtp;
             await storeOtp(contact_01, otp, "mobile");
         } else {
             otp = generateMobileOtp();
@@ -31,11 +44,10 @@ export const login = async (req, res, next) => {
                 if (config.sms.enabled) {
                     await sendOtpSms(contact_01, otp);
                 } else {
-                    console.log(`SMS disabled. OTP for fallback: ${otp}`);
+                    logger.info({ contact: contact_01.replace(/\d(?=\d{4})/g, '*') }, "SMS disabled. OTP generated and stored");
                 }
             } catch (smsError) {
-                console.error(`Failed to send SMS: ${smsError.message}`);
-                console.log(`Fallback OTP for ${contact_01}: ${otp}`);
+                logger.error({ error: smsError.message, contact: contact_01.replace(/\d(?=\d{4})/g, '*') }, "Failed to send SMS, OTP stored in fallback");
             }
         }
 

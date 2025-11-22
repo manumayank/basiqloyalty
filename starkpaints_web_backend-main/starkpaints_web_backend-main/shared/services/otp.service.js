@@ -1,6 +1,7 @@
 import redisClient from "../dbConfig/redis.js";
 
 import crypto from "crypto";
+import logger from "../utilities/logger.js";
 
 export function generateMobileOtp() {
   return crypto.randomInt(100000, 1000000).toString();
@@ -17,9 +18,9 @@ export async function storeOtp(identifier, otp, channel = 'mobile', type = 'logi
 
   try {
     await redisClient.setEx(key, 300, value); // 5 minutes = 300 seconds
-    console.log('OTP stored with key:', key);
+    logger.debug('OTP stored successfully');
   } catch (err) {
-    console.error('Failed to store OTP in Redis:', err);
+    logger.error({ error: err.message }, 'Failed to store OTP in Redis');
   }
 }
 
@@ -37,7 +38,7 @@ export async function verifyOtp(identifier, inputOtp, channel = 'mobile', type =
     try {
       record = JSON.parse(recordStr);
     } catch (parseErr) {
-      console.error('Invalid JSON in Redis OTP record:', parseErr);
+      logger.error({ error: parseErr.message }, 'Invalid JSON in Redis OTP record');
       return false;
     }
 
@@ -48,7 +49,7 @@ export async function verifyOtp(identifier, inputOtp, channel = 'mobile', type =
 
     return isValid;
   } catch (error) {
-    console.error('OTP verification error:', error);
+    logger.error({ error: error.message }, 'OTP verification error');
     return false;
   }
 }
