@@ -5,6 +5,7 @@ import { get, getLedgerBalanceInfluencer } from '@shared/helpers/commonHandler.j
 
 import { sendNotification } from '@shared/fcmToken/notificationService.js';
 import { config } from '@shared/config/env';
+import logger from '@shared/utilities/logger.js';
 
 export const addRedeemRequest = async (req, res) => {
   const { id, name, mobile, state, district, influencer_type_name } = req.user;
@@ -254,7 +255,7 @@ export const sendOtp = async (req, res, next) => {
     if (config.sms.enabled) {
       await sendOtpSms(phone, otp);
     } else {
-      console.log(`Simulated OTP for ${phone}: ${otp}`);
+      logger.info({ phone: phone.replace(/\d(?=\d{4})/g, '*') }, "SMS service disabled. OTP generated and stored for redeem");
     }
 
     return res.status(200).json({

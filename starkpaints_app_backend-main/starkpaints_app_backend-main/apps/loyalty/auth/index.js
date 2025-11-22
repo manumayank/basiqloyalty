@@ -7,6 +7,7 @@ import "dotenv/config";
 import { sendNotification } from "@shared/fcmToken/notificationService";
 import { config } from "@shared/config/env";
 import { CreatedByType, Status } from "@prisma/client";
+import logger from "@shared/utilities/logger.js";
 
 function safeParseJSON(data) {
   if (!data) return {};
@@ -14,7 +15,7 @@ function safeParseJSON(data) {
     try {
       return JSON.parse(data);
     } catch (e) {
-      console.error("Invalid JSON received:", data);
+      logger.error({ error: e.message }, "Failed to parse JSON");
       return {};
     }
   }
@@ -120,11 +121,10 @@ export const requestOtp = async (req, res, next) => {
       if (config.sms.enabled) {
         await sendOtpSms(phone, otp);
       } else {
-        console.log(`SMS service disabled. Fallback OTP for ${phone}: ${otp}`);
+        logger.info({ phone: phone.replace(/\d(?=\d{4})/g, '*') }, "SMS service disabled. OTP generated and stored");
       }
     } catch (smsError) {
-      console.error(`SMS sending failed for ${phone}:`, smsError.message);
-      console.log(`Fallback OTP for ${phone}: ${otp}`);
+      logger.error({ error: smsError.message, phone: phone.replace(/\d(?=\d{4})/g, '*') }, "SMS sending failed, OTP stored in fallback");
     }
 
 
