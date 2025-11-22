@@ -95,12 +95,22 @@ export const requestOtp = async (req, res, next) => {
   }
 
   try {
-    if (phone === '9319180958' || phone === '+919319180958') {
-      const otp = '123456';
-      await storeOtp(phone, otp, "mobile");
+    // Test mode - only allowed in development environment
+    const testPhones = process.env.TEST_PHONES ? process.env.TEST_PHONES.split(',') : [];
+    const testOtp = process.env.TEST_OTP;
+    const isTestMode = process.env.NODE_ENV === 'development' && testPhones.length > 0;
+
+    if (isTestMode && testPhones.includes(phone.replace(/^\+/, ''))) {
+      if (!testOtp) {
+        return res.status(500).json({
+          success: false,
+          message: 'Test OTP not configured',
+        });
+      }
+      await storeOtp(phone, testOtp, "mobile");
       return res.status(200).json({
         success: true,
-        message: `OTP ${otp} sent successfully`,
+        message: 'OTP sent successfully',
       });
     }
     const otp = generateMobileOtp();
